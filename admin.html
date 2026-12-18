@@ -1,0 +1,325 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Honey Portfolio</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #F2F7FC;
+            font-family: Arial, sans-serif;
+            color: #102A43;
+        }
+
+        .sidebar {
+            min-height: 100vh;
+            background: #102A43;
+            color: white;
+            padding: 30px 20px;
+        }
+
+        .sidebar h3 {
+            font-weight: bold;
+            margin-bottom: 40px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 13px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #1D4E89;
+        }
+
+        .main-content {
+            padding: 35px;
+        }
+
+        .dashboard-card,
+        .feedback-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(16,42,67,0.06);
+            border: 1px solid #e1e8ef;
+        }
+
+        .dashboard-card h2 {
+            color: #1D4E89;
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .dashboard-card p {
+            color: #718096;
+            margin: 0;
+        }
+
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .stars {
+            color: #F2B705;
+            margin-bottom: 10px;
+        }
+
+        .comment {
+            color: #6c7a89;
+        }
+
+        .date {
+            color: #9aa5b1;
+            font-size: 12px;
+        }
+
+        .rating-row {
+            margin-bottom: 15px;
+        }
+
+        .rating-bar {
+            height: 9px;
+            background: #DCEAF7;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .rating-fill {
+            height: 100%;
+            background: #1D4E89;
+            width: 0%;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                min-height: auto;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+
+        <!-- SIDEBAR -->
+        <aside class="col-md-3 col-lg-2 sidebar">
+            <h3>HONEY.</h3>
+
+            <a href="#overview" class="active">Dashboard</a>
+            <a href="#feedback">Visitor Feedback</a>
+            <a href="#ratings">Rating Breakdown</a>
+            <a href="index.html">View Portfolio</a>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="col-md-9 col-lg-10 main-content">
+
+            <h2 class="fw-bold">Admin Dashboard</h2>
+            <p class="text-secondary mb-4">
+                Manage visitor feedback and ratings.
+            </p>
+
+            <!-- OVERVIEW -->
+            <section id="overview">
+                <h4 class="section-title">Dashboard Overview</h4>
+
+                <div class="row g-4 mb-5">
+
+                    <div class="col-md-6">
+                        <div class="dashboard-card">
+                            <p>Total Feedback</p>
+                            <h2 id="totalFeedback">0</h2>
+                            <small class="text-secondary">Submitted comments</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="dashboard-card">
+                            <p>Average Rating</p>
+                            <h2 id="averageRating">0.0 ★</h2>
+                            <small class="text-secondary">Out of 5 stars</small>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- FEEDBACK -->
+            <section id="feedback" class="mb-5">
+                <h4 class="section-title">Visitor Feedback</h4>
+
+                <div id="feedbackList">
+                    <p>Loading feedback...</p>
+                </div>
+            </section>
+
+            <!-- RATINGS -->
+            <section id="ratings">
+                <h4 class="section-title">Rating Breakdown</h4>
+
+                <div class="dashboard-card">
+                    <div id="ratingBreakdown"></div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<script type="module">
+
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+
+import {
+    getFirestore,
+    collection,
+    onSnapshot,
+    query,
+    orderBy
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+// FIREBASE CONFIGURATION
+const firebaseConfig = {
+    apiKey: "AIzaSyDNOeKjhCW7SIMkedkOkHaDwWlt33WURE8",
+    authDomain: "honey-portfolio-3fde8.firebaseapp.com",
+    projectId: "honey-portfolio-3fde8",
+    storageBucket: "honey-portfolio-3fde8.firebasestorage.app",
+    messagingSenderId: "56777662063",
+    appId: "1:56777662063:web:e8c7bcce7a71256eddb79a",
+    measurementId: "G-Q7SJBTY0NY"
+};
+
+// INITIALIZE FIREBASE
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// GET FEEDBACK
+const feedbackList = document.getElementById("feedbackList");
+
+const feedbackQuery = query(
+    collection(db, "feedback"),
+    orderBy("createdAt", "desc")
+);
+
+onSnapshot(feedbackQuery, (snapshot) => {
+
+    const total = snapshot.size;
+    let totalRating = 0;
+
+    const ratingCounts = {
+        1: 0,
+        2: 0,
+        3: 0,
+        4: 0,
+        5: 0
+    };
+
+    feedbackList.innerHTML = "";
+
+    document.getElementById("totalFeedback").textContent = total;
+
+    if (total === 0) {
+        feedbackList.textContent = "No feedback submitted yet.";
+    }
+
+    snapshot.forEach((doc) => {
+
+        const data = doc.data();
+        const rating = Number(data.rating) || 0;
+
+        totalRating += rating;
+
+        if (ratingCounts[rating] !== undefined) {
+            ratingCounts[rating]++;
+        }
+
+        const card = document.createElement("div");
+        card.className = "feedback-card mb-3";
+
+        const name = document.createElement("h5");
+        name.textContent = data.name;
+
+        const stars = document.createElement("div");
+        stars.className = "stars";
+        stars.textContent =
+            "★".repeat(rating) + "☆".repeat(5 - rating);
+
+        const message = document.createElement("p");
+        message.className = "comment";
+        message.textContent = data.message;
+
+        const date = document.createElement("p");
+        date.className = "date";
+        date.textContent = data.createdAt
+            ? data.createdAt.toDate().toLocaleString()
+            : "Just submitted";
+
+        card.append(name, stars, message, date);
+        feedbackList.appendChild(card);
+    });
+
+    const average = total > 0
+        ? (totalRating / total).toFixed(1)
+        : "0.0";
+
+    document.getElementById("averageRating").textContent =
+        average + " ★";
+
+    // RATING BREAKDOWN
+    const breakdown = document.getElementById("ratingBreakdown");
+    breakdown.innerHTML = "";
+
+    for (let star = 5; star >= 1; star--) {
+
+        const count = ratingCounts[star];
+        const percentage = total > 0
+            ? (count / total) * 100
+            : 0;
+
+        const row = document.createElement("div");
+        row.className = "rating-row";
+
+        const label = document.createElement("p");
+        label.textContent =
+            star + " Star (" + count + ")";
+
+        const bar = document.createElement("div");
+        bar.className = "rating-bar";
+
+        const fill = document.createElement("div");
+        fill.className = "rating-fill";
+        fill.style.width = percentage + "%";
+
+        bar.appendChild(fill);
+        row.append(label, bar);
+        breakdown.appendChild(row);
+    }
+
+}, (error) => {
+    console.error("Firebase error:", error);
+    feedbackList.textContent =
+        "Unable to load feedback. Check your Firebase connection and Firestore rules.";
+});
+
+</script>
+
+</body>
+</html>
